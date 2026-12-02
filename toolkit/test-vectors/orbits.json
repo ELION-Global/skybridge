@@ -1,0 +1,106 @@
+{
+  "module": "orbits",
+  "description": "Reference vectors for toolkit/src/orbits.mjs. Language-neutral: any port of the toolkit (for example Python) must pass this same file.",
+  "constants": {
+    "MU_EARTH_km3_s2": 398600.4418,
+    "R_EARTH_km": 6378.137
+  },
+  "vectors": [
+    {
+      "id": "ORB-001",
+      "function": "orbitalPeriod",
+      "args": [
+        35786
+      ],
+      "expect": 86164.0905,
+      "tolerance": 1.0,
+      "unit": "s",
+      "source": "Physical: a geostationary orbit's period equals one sidereal day (86164.0905 s)."
+    },
+    {
+      "id": "ORB-002",
+      "function": "orbitalPeriod",
+      "args": [
+        400
+      ],
+      "expect": 5553.62,
+      "tolerance": 0.1,
+      "unit": "s",
+      "source": "Closed form T = 2*pi*sqrt(r^3/mu), independently recomputed (92.56 min)."
+    },
+    {
+      "id": "ORB-003",
+      "function": "circularSpeed",
+      "args": [
+        400
+      ],
+      "expect": 7.66856,
+      "tolerance": 1e-05,
+      "unit": "km/s",
+      "source": "Vis-viva for a circular orbit, v = sqrt(mu/r), independently recomputed."
+    },
+    {
+      "id": "ORB-004",
+      "function": "circularSpeed",
+      "args": [
+        35786
+      ],
+      "expect": 3.07466,
+      "tolerance": 1e-05,
+      "unit": "km/s",
+      "source": "Vis-viva for a circular orbit, independently recomputed."
+    },
+    {
+      "id": "ORB-005",
+      "function": "hohmannTransfer",
+      "args": [
+        300,
+        35786
+      ],
+      "field": "totalDv",
+      "expect": 3.89256,
+      "tolerance": 1e-05,
+      "unit": "km/s",
+      "source": "Closed-form Hohmann transfer, independently recomputed; agrees with the widely published ~3.89 km/s for 300 km LEO to GEO."
+    },
+    {
+      "id": "ORB-006",
+      "function": "hohmannTransfer",
+      "args": [
+        300,
+        35786
+      ],
+      "field": "departureDv",
+      "expect": 2.42573,
+      "tolerance": 1e-05,
+      "unit": "km/s",
+      "source": "Closed-form Hohmann transfer, independently recomputed."
+    },
+    {
+      "id": "ORB-007",
+      "function": "hohmannTransfer",
+      "args": [
+        300,
+        35786
+      ],
+      "field": "transferTime",
+      "expect": 18990.2,
+      "tolerance": 0.5,
+      "unit": "s",
+      "source": "Half the transfer-ellipse period, independently recomputed (5.275 h)."
+    },
+    {
+      "id": "ORB-008",
+      "function": "hohmannTransfer",
+      "args": [
+        500,
+        500
+      ],
+      "field": "totalDv",
+      "expect": 0,
+      "tolerance": 1e-12,
+      "unit": "km/s",
+      "source": "Identity: a transfer to the same orbit costs nothing."
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Keep third-party reference files byte-for-byte identical on every platform.
+verification/sgp4/vendor/** -text
