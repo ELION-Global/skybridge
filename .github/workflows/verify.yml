@@ -35,7 +35,8 @@ jobs:
       - name: Check vendored files are unmodified
         working-directory: verification/sgp4/vendor
         run: |
-          sed -n '/^```$/,/^```$/p' ATTRIBUTION.md | grep -E '^[0-9a-f]{64}  ' > /tmp/sha256sums
+          # tr strips carriage returns so line endings can never hide the list.
+          tr -d '\r' < ATTRIBUTION.md | sed -n '/^```$/,/^```$/p' | grep -E '^[0-9a-f]{64}  ' > /tmp/sha256sums
           test "$(wc -l < /tmp/sha256sums)" -eq 6
           sha256sum --check /tmp/sha256sums
       - name: Build Vallado SGP4 and the verification driver
