@@ -18,8 +18,8 @@ movement through space.**
   and Hohmann transfers today). Every function carries cited reference vectors, enforced
   in CI. It powers the [Orbit Explorer](https://elion-global.github.io/elion-web/#orbit-explorer).
 - **[SGP4 verification](verification/sgp4/)**: a build of the reference SGP4 propagator
-  matching the official Fortran, MATLAB and Java outputs to within 0.07 mm over 666 state
-  vectors, re-proven on every change.
+  matching the official Fortran, MATLAB and Java outputs to within 0.12 mm over 666 state
+  vectors, re-proven in CI on every change.
 
 Want to add a tool? Start with the [open toolkit tasks](https://github.com/ELION-Global/skybridge/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+toolkit%22).
 

@@ -11,11 +11,15 @@ A C++ build of Vallado's SGP4 (unmodified, see [`vendor/ATTRIBUTION.md`](vendor/
 is propagated over the official verification set and compared, state vector by state
 vector, with the official outputs of **three independently written implementations**:
 
-| Reference | State vectors compared | Max position difference | Max velocity difference | Result |
-|---|---:|---:|---:|---|
-| Fortran | 666 | 7.0 × 10⁻⁸ km (0.07 mm) | 0 | PASS |
-| MATLAB | 666 | 0 | 0 | PASS |
-| Java | 650 | 1.0 × 10⁻⁸ km (0.01 mm) | 0 | PASS |
+| Reference | State vectors compared | Max position difference, Linux (GCC, CI) | Max position difference, Windows (MinGW-w64 GCC) | Max velocity difference | Result |
+|---|---:|---:|---:|---:|---|
+| Fortran | 666 | 9.0 × 10⁻⁸ km (0.09 mm) | 7.0 × 10⁻⁸ km (0.07 mm) | 0 | PASS |
+| MATLAB | 666 | 1.2 × 10⁻⁷ km (0.12 mm) | 0 | 0 | PASS |
+| Java | 650 | 1.2 × 10⁻⁷ km (0.12 mm) | 1.0 × 10⁻⁸ km (0.01 mm) | 0 | PASS |
+
+The small platform differences are last-digit rounding in the 8-decimal printed output,
+which varies between compilers and maths libraries. Every figure is at least 80 times
+inside the tolerance, and CI enforces the tolerance on Linux for every change.
 
 Tolerance: 1 × 10⁻⁵ km in position and 1 × 10⁻⁸ km/s in velocity, which is the limit of the
 8 and 9 decimal digits the reference files publish. Where a case is meant to decay or fail
