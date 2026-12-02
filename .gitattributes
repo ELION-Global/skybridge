@@ -1,0 +1,4 @@
+# Keep third-party reference files byte-for-byte identical on every platform.
+verification/sgp4/vendor/** -text
+# ELION's own attribution document is normal text with LF line endings.
+verification/sgp4/vendor/ATTRIBUTION.md text eol=lf

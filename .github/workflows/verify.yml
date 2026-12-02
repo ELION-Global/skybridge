@@ -1,0 +1,52 @@
+name: Verify
+
+# Every change re-proves the toolkit's reference vectors and the SGP4 build
+# against three independent official implementations.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  toolkit:
+    name: toolkit reference vectors
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.19.0
+      - name: Run reference vectors (no dependencies to install)
+        working-directory: toolkit
+        run: npm test
+
+  sgp4:
+    name: SGP4 vs Fortran, MATLAB and Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check vendored files are unmodified
+        working-directory: verification/sgp4/vendor
+        run: |
+          # tr strips carriage returns so line endings can never hide the list.
+          tr -d '\r' < ATTRIBUTION.md | sed -n '/^```$/,/^```$/p' | grep -E '^[0-9a-f]{64}  ' > /tmp/sha256sums
+          test "$(wc -l < /tmp/sha256sums)" -eq 6
+          sha256sum --check /tmp/sha256sums
+      - name: Build Vallado SGP4 and the verification driver
+        working-directory: verification/sgp4
+        run: |
+          mkdir -p out
+          g++ -O2 -std=c++11 -Ivendor -o sgp4ver sgp4ver.cpp vendor/SGP4.cpp
+      - name: Propagate the official verification set
+        working-directory: verification/sgp4
+        run: ./sgp4ver vendor/SGP4-VER.TLE out/tcppver.out
+      - name: Compare with three independent implementations
+        working-directory: verification/sgp4
+        run: python3 verify_sgp4.py
