@@ -1,7 +1,7 @@
 name: Verify
 
-# Every change re-proves the toolkit's reference vectors and the SGP4 build
-# against three independent official implementations.
+# Every change re-proves the toolkit's reference vectors and checks the SGP4 build
+# against the Fortran, MATLAB and Java outputs published with AIAA 2006-6753.
 
 on:
   push:
@@ -47,7 +47,7 @@ jobs:
       - name: Propagate the official verification set
         working-directory: verification/sgp4
         run: ./sgp4ver vendor/SGP4-VER.TLE out/tcppver.out
-      - name: Compare with three independent implementations
+      - name: Compare with the AIAA 2006-6753 reference outputs
         working-directory: verification/sgp4
         run: python3 verify_sgp4.py
       - name: Export machine-readable results (published on the ELION website)

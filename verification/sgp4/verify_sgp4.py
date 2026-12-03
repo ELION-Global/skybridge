@@ -1,9 +1,10 @@
 """verify_sgp4.py - check our build of Vallado's SGP4 against the official reference output.
 
-The AIAA-2006-6753 distribution ships verification output produced by three independent
-implementations of the same algorithm (Fortran, MATLAB, Java). We build the C++ and compare
-against all three. Agreement with independently-written implementations is evidence the
-propagator is correct; agreement with only itself would not be.
+The AIAA-2006-6753 distribution ships verification output from the Fortran, MATLAB and Java
+versions published with the paper. We build the C++ version and compare against all three.
+These versions share an algorithm and a lineage, so agreement shows this build is numerically
+correct (build, compiler, maths-library and porting errors); it is not independent
+confirmation of the algorithm, and says nothing about SGP4's accuracy against real orbits.
 
 Three properties of the official test set have to be handled explicitly, or they show up as
 phantom failures:
@@ -191,7 +192,7 @@ def main():
         print("{:>8}: {:>5} states  dr_max {:.2e} km  dv_max {:.2e} km/s  {}".format(
             name, n, wr, wv, "PASS" if ok else "FAIL"))
     ok = bool(results) and all(r[1] for r in results) and all(r[4] > 600 for r in results)
-    print("\nSGP4 verification vs three independent official implementations: {}".format(
+    print("\nSGP4 build check vs the AIAA 2006-6753 Fortran, MATLAB and Java outputs: {}".format(
         "PASS" if ok else "FAIL"))
     print("Tolerance {:.0e} km position, {:.0e} km/s velocity - the limit of the".format(
         TOL_R, TOL_V))
