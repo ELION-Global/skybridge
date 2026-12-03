@@ -50,3 +50,6 @@ jobs:
       - name: Compare with three independent implementations
         working-directory: verification/sgp4
         run: python3 verify_sgp4.py
+      - name: Export machine-readable results (published on the ELION website)
+        working-directory: verification/sgp4
+        run: python3 export_results.py results.json "GCC $(gcc -dumpfullversion) (Linux)"
