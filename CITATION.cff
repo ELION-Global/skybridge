@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this harness, please cite it as below."
+title: "SGP4 verification harness for the AIAA 2006-6753 test set"
+abstract: >-
+  A harness that checks SGP4 satellite-propagation builds and ports, state vector by
+  state vector, against the official Fortran, MATLAB and Java outputs published with
+  AIAA 2006-6753. It documents and handles three traps in that test set: satellite
+  20413 listed twice with different time spans, satellite 23599 built to expose the
+  Lyddane/AcTan quadrant bug after 280.5 minutes, and a duplicate ephemeris of
+  satellite 08195 hidden in one 2,568-character line of the MATLAB reference file.
+  It measures agreement between implementations, not SGP4's accuracy.
+type: software
+authors:
+  - given-names: Jissal
+    family-names: Gigi
+    affiliation: ELION
+repository-code: "https://github.com/ELION-Global/skybridge/tree/main/verification/sgp4"
+url: "https://elion-global.github.io/elion-web/verification"
+license: Apache-2.0
+keywords:
+  - SGP4
+  - astrodynamics
+  - orbit propagation
+  - verification
+  - conformance testing
+  - two-line elements
+references:
+  - type: conference-paper
+    title: "Revisiting Spacetrack Report #3"
+    authors:
+      - family-names: Vallado
+        given-names: David A.
+      - family-names: Crawford
+        given-names: Paul
+      - family-names: Hujsak
+        given-names: Richard
+      - family-names: Kelso
+        given-names: T. S.
+    year: 2006
+    collection-title: "AIAA/AAS Astrodynamics Specialist Conference"
+    identifiers:
+      - type: doi
+        value: 10.2514/6.2006-6753
