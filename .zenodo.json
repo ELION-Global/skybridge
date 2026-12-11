@@ -1,0 +1,33 @@
+{
+  "title": "SGP4 verification harness for the AIAA 2006-6753 test set",
+  "description": "A harness that checks SGP4 builds and ports, state vector by state vector, against the official Fortran, MATLAB and Java outputs published with AIAA 2006-6753, and handles three traps in that test set (satellite 20413 listed twice; satellite 23599, the Lyddane/AcTan case; a duplicate ephemeris hidden in one line of the MATLAB file). It measures agreement between implementations, not SGP4's accuracy. Part of ELION (https://elion-global.github.io/elion-web/verification).",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Gigi, Jissal",
+      "affiliation": "ELION"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "SGP4",
+    "astrodynamics",
+    "orbit propagation",
+    "verification",
+    "conformance testing",
+    "two-line elements"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.2514/6.2006-6753",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "identifier": "https://elion-global.github.io/elion-web/verification",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
