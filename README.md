@@ -14,14 +14,17 @@ movement through space.**
 
 ## Tools and verification (working code)
 
-- **[Mission Toolkit](toolkit/)**: validated orbital-mechanics functions (circular orbits
-  and Hohmann transfers today). Every function carries cited reference vectors, enforced
-  in CI. It powers the [Orbit Explorer](https://elion-global.github.io/elion-web/#orbit-explorer).
-- **[SGP4 build verification](verification/sgp4/)**: a harness for the official SGP4 test set
-  (AIAA 2006-6753) that handles three traps in it which otherwise produce false failures or
-  hide real ones. The vendored build agrees with the published Fortran, MATLAB and Java
-  outputs to within 0.12 mm over 666 state vectors, rerun in CI on every change. That is
-  agreement between implementations of one algorithm, not a measure of SGP4's accuracy.
+- **[SGP4: five traps in the official test set](verification/sgp4/)**, and a harness that handles
+  them. Our build of Vallado's C++ agrees with the published Fortran, MATLAB and Java files to
+  within 0.12 mm over 665 states, rerun on Linux and Windows on every change. That is agreement
+  between implementations, not a measure of SGP4's accuracy.
+- **[The conformance ladder](verification/sgp4/conformance/)**: SGP4 libraries run through that
+  harness, one small adapter each, judged by CI. Rungs are open.
+- **[Mission Toolkit](toolkit/)**: orbital-mechanics functions (circular orbits and Hohmann
+  transfers today), each held to cited reference values in CI. Try them
+  [in the browser](https://elion-global.github.io/elion-web/tools).
+
+Working with an AI? Point it at [`AGENTS.md`](AGENTS.md).
 
 Want to add a tool? Start with the [open toolkit tasks](https://github.com/ELION-Global/skybridge/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+toolkit%22).
 

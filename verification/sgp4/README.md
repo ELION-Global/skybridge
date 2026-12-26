@@ -1,108 +1,106 @@
-# SGP4 build verification against the AIAA 2006-6753 reference outputs
+# SGP4: five traps in the official test set, and a harness that handles them
 
-The official SGP4 verification set, published with Vallado et al., *Revisiting Spacetrack
-Report #3* (AIAA 2006-6753), is how SGP4 builds and ports are checked. It has three
-properties that make a straightforward comparison go wrong. This directory documents them
-and provides a harness that handles each one. That knowledge, rather than the agreement
-figures further down, is the useful part.
+The verification set published with Vallado et al., *Revisiting Spacetrack Report #3*
+(AIAA 2006-6753), is how SGP4 builds and ports are checked. Five properties of it make a
+straightforward comparison go wrong. They are documented here, each is asserted by a test
+([`test_checker.py`](test_checker.py)), and the harness handles all five.
 
-## Three traps in the official test set
+**Testing your own implementation?** Go to [`conformance/`](conformance/).
 
-Each of these was confirmed against the files in [`vendor/`](vendor/), which are the
-official files, unmodified.
+## The five traps
 
-1. **Satellite 20413 appears twice.** Both entries in `SGP4-VER.TLE` carry identical element
-   sets; they differ only in the time span requested: 1,440 to 4,320 minutes in 120-minute
-   steps, then 1,844,000 to 1,845,100 minutes in 5-minute steps (where the second run stops
-   early, at 1,844,345 minutes, by design). Keying results by satellite number silently merges
-   the two runs into one. The harness compares blocks in file order instead.
+1. **Satellite 20413 is listed twice.** The elements are identical; only the time span differs
+   (1,440 to 4,320 minutes, then 1,844,000 to 1,845,100). Key results by satellite number and
+   the two runs silently merge. *Compare in file order.*
 
-2. **Satellite 23599 exists to expose the Lyddane/AcTan quadrant bug.** The comment line above
-   it in `SGP4-VER.TLE` reads `Lyddane bug at > 280.5 min for AcTan()`. A reference that differs
-   from a correct build after 280.5 minutes is showing the bug the case was written to expose,
-   not a fault in the build. In this suite the Java reference differs at 16 points, the earliest
-   at t = 420 minutes, by up to 0.96 km; the Fortran and MATLAB references do not differ. The
-   harness reports these points separately from the pass/fail total and fails if any of them
-   falls at or before 280.5 minutes.
+2. **The reference files were not all run in the same mode.** SGP4 has two operation modes,
+   AFSPC and improved. The Fortran and MATLAB files follow AFSPC mode; the Java file follows
+   improved mode. Nothing in the files says so. Only satellite 23599 shows it: from t = 420
+   minutes, 16 rows differ by up to 0.960 km. In AFSPC mode its position jumps by about 0.9 km
+   near t = 419 minutes (the node angle is wrapped, as in the original AFSPC code); in improved
+   mode the track is smooth. *Compare each file with output produced in its own mode.*
 
-3. **The MATLAB reference file ends with one unbroken line.** The last line of
-   `tmatverDec2015.out` is 2,568 characters long and holds 24 rows: satellite 08195's ephemeris
-   from t = 120 to 2,880 minutes, duplicating rows already present earlier in the file (every
-   row except the epoch row). A parser that expects one row per line mis-reads it. The harness parses it separately and checks it against satellite 08195
-   rather than merging it.
+3. **The MATLAB file ends with one 2,568-character line** holding 24 more rows of satellite
+   08195, which repeat rows already in the file. *Do not expect one row per line.*
 
-## What the harness does
+4. **The only row for satellite 33334 is not its own.** The case fails at epoch, but all three
+   files print a row for it: satellite 33333's last row, digit for digit, left over in the
+   driver's variables. A correct implementation reports an error there and looks wrong.
+   *Expect no state for 33334.*
 
-- `sgp4ver.cpp` is a portable replacement for the MSVC-only official `TestSGP4.cpp` driver. It
-  calls the vendored SGP4 functions without modification and reproduces the official driver
-  loop: WGS-72 gravity and AFSPC operation mode, as the official driver uses.
-- `verify_sgp4.py` (Python 3, standard library only) compares every state vector, block by
-  block in file order, against each reference: position, velocity, the number of rows, and
-  the step at which each deliberately decaying or invalid case stops (error codes 1, 4 and 6).
-- Tolerance: 1 × 10⁻⁵ km in position and 1 × 10⁻⁸ km/s in velocity, which is the limit of the
-  8 and 9 decimal digits the reference files publish. The script exits with code 0 only if
-  every comparison passes.
-- The suite runs on Linux (GCC, in CI on every change) and on Windows (MinGW-w64 GCC). Running
-  it on both catches compiler and maths-library differences, which show up as different
-  last-digit rounding in the printed output.
+5. **Four of the 33 element sets are malformed.** Five lines of 33333, 33334 and 33335 have
+   wrong checksums, and 11801 has a blank ephemeris type. Strict parsers reject them. Neither
+   field enters the computation. *Repair the checksums, or a strict library fails before it
+   starts.*
 
-## What the agreement shows, and what it does not
+That leaves 33 cases and **665 real states**.
 
-The C++ build is compared, state vector by state vector, with the official Fortran, MATLAB
-and Java outputs published alongside it in AIAA 2006-6753.
+### Correction, 26 December 2026
 
-These four implementations share an algorithm and a lineage — they were published together
-as companion code to the same paper. Agreement between them demonstrates that this build is
-numerically correct: it catches build errors, compiler and maths-library differences, and
-porting mistakes. It is not independent confirmation of the algorithm, and an error common
-to the lineage would not be caught here.
+Until this date this page said there were three traps, and explained trap 2 wrongly. It said
+the Java file showed a known bug at satellite 23599 and that a correct build would differ from
+it. The reverse is closer to the truth: the jump is in AFSPC mode, which our own build and the
+Fortran and MATLAB files use, and the Java file is the smooth one. We found it when
+satellite.js, which runs in improved mode, matched the Java file exactly. We also counted the
+stale row of trap 4 as a real state (666 instead of 665), and said the 1 cm tolerance was the
+limit of the printed digits, which it is not. The comment `Lyddane bug at > 280.5 min for
+AcTan()` in the official file describes something we do not see at 280.5 minutes, and we do not
+know what it refers to.
 
-What this does not measure: SGP4's accuracy. A position propagated from a published TLE is
-typically around a kilometre from the true position at epoch, and the error grows from
-there. The sub-millimetre figures below describe agreement between implementations, not
-knowledge of where a satellite actually is. The two differ by roughly seven orders of
-magnitude. (For the accuracy figure, see AIAA 2006-6753 and the
-[Skyfield documentation](https://rhodesmill.org/skyfield/earth-satellites.html).)
+## Results
 
-| Reference | State vectors compared | Max position difference, Linux (GCC, CI) | Max position difference, Windows (MinGW-w64 GCC) | Max velocity difference | Result |
-|---|---:|---:|---:|---:|---|
-| Fortran | 666 | 9.0 × 10⁻⁸ km (0.09 mm) | 7.0 × 10⁻⁸ km (0.07 mm) | 0 | PASS |
-| MATLAB | 666 | 1.2 × 10⁻⁷ km (0.12 mm) | 0 | 0 | PASS |
-| Java | 650 | 1.2 × 10⁻⁷ km (0.12 mm) | 1.0 × 10⁻⁸ km (0.01 mm) | 0 | PASS |
+Vallado's C++, built here without modification, against each file in that file's own mode:
 
-The platform differences are last-digit rounding in the 8-decimal printed output. Every
-figure is at least 80 times inside the tolerance. Where a case is meant to decay or fail, the
-build stops at exactly the same step as every reference.
+| Reference | Mode | States | Max difference, Linux | Max difference, Windows | Result |
+|---|---|---:|---:|---:|---|
+| Fortran | AFSPC | 665 | 9.0 × 10⁻⁸ km (0.09 mm) | 7.0 × 10⁻⁸ km (0.07 mm) | PASS |
+| MATLAB | AFSPC | 665 | 1.2 × 10⁻⁷ km (0.12 mm) | 3.0 × 10⁻⁸ km (0.03 mm) | PASS |
+| Java | improved | 665 | 1.2 × 10⁻⁷ km (0.12 mm) | 3.0 × 10⁻⁸ km (0.03 mm) | PASS |
 
-## Run it yourself
+Velocities agree to every printed digit. Both platforms run in CI on every change (GCC 15.2 and
+MinGW-w64 GCC 15.2 for this table).
 
-Requirements: a C++11 compiler and Python 3 (standard library only).
+**Tolerance: 10⁻⁵ km (1 cm) and 10⁻⁸ km/s.** Why those numbers: correct implementations in the
+same mode differ by up to 1.2 × 10⁻⁷ km, from rounding and maths libraries. The subtlest real
+mistake we measured, using the superseded WGS-72 constants, moves the worst case by
+1.9 × 10⁻³ km. One centimetre is about 80 times above the first and 190 times below the second.
+
+## What this does not prove
+
+**It is not a measure of SGP4's accuracy.** A position from a real TLE is typically about a
+kilometre from the satellite at epoch, and drifts from there. Agreement to 0.1 mm and accuracy
+to 1 km differ by about seven powers of ten and are different things. (See AIAA 2006-6753 and
+the [Skyfield documentation](https://rhodesmill.org/skyfield/earth-satellites.html).)
+
+**It is not independent confirmation of the algorithm.** The C++, Fortran, MATLAB and Java
+versions were published together and share a lineage. An error common to all of them would not
+be caught.
+
+## Run it
+
+A C++11 compiler and Python 3 (standard library only):
 
 ```sh
 cd verification/sgp4
+python3 -m unittest test_checker          # the checker, and the five traps
 mkdir -p out
-g++ -O2 -std=c++11 -Ivendor -o sgp4ver sgp4ver.cpp vendor/SGP4.cpp
-./sgp4ver vendor/SGP4-VER.TLE out/tcppver.out
-python3 verify_sgp4.py
+g++ -O2 -std=c++11 -Ivendor -o out/sgp4ver sgp4ver.cpp vendor/SGP4.cpp
+./out/sgp4ver vendor/SGP4-VER.TLE out/afspc.out afspc
+./out/sgp4ver vendor/SGP4-VER.TLE out/improved.out improved
+python3 verify_sgp4.py                    # exits 0 only if everything agrees
 ```
 
 ## Files
 
-| File | Author | License |
-|---|---|---|
-| `sgp4ver.cpp` | Jissal Gigi ([@JISSAL-GIGI](https://github.com/JISSAL-GIGI)) | Apache-2.0 |
-| `verify_sgp4.py` | Jissal Gigi ([@JISSAL-GIGI](https://github.com/JISSAL-GIGI)) | Apache-2.0 |
-| `vendor/*` | David A. Vallado et al. | No license, free use with citation ([details](vendor/ATTRIBUTION.md)) |
+| File | What it is |
+|---|---|
+| `verify_sgp4.py` | Parser, comparison and tolerances; as a script, checks our C++ build |
+| `check_output.py` | Checks any implementation's output file |
+| `conformance/` | One small adapter per library, run and judged by CI |
+| `make_heldout.py` | Element sets whose answers are published nowhere |
+| `sgp4ver.cpp` | Portable driver; the official `TestSGP4.cpp` needs MSVC |
+| `test_checker.py` | Tests of all of the above |
+| `vendor/` | Vallado's files, unmodified, **not** Apache-2.0: see [`vendor/ATTRIBUTION.md`](vendor/ATTRIBUTION.md) |
 
-## Where this came from
-
-The harness was written by [@JISSAL-GIGI](https://github.com/JISSAL-GIGI) for
-SpectrumGuard-3U, a CubeSat RF-monitoring payload project, where satellite positions from
-SGP4 are used to attribute detected emissions to catalogued objects. It is contributed
-here as a general tool for anyone checking an SGP4 build against the official test set.
-
-## Ideas for contributors
-
-- Run the same harness against other SGP4 implementations (for example the `sgp4` Python
-  package or `satellite.js`) and publish the comparison.
-- Add the improved (`'i'`) operation mode as a second checked configuration.
+The harness was written by [@JISSAL-GIGI](https://github.com/JISSAL-GIGI), first for
+SpectrumGuard-3U, a CubeSat RF-monitoring payload project. Apache-2.0.

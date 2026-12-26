@@ -56,5 +56,5 @@ npm test        # Node.js 20+, nothing to install
 ## Related
 
 - [`../verification/sgp4`](../verification/sgp4): a harness that checks an SGP4 build against
-  the reference outputs published with AIAA 2006-6753, and handles three traps in that test
+  the reference outputs published with AIAA 2006-6753, and handles five traps in that test
   set; rerun in CI on every change.
