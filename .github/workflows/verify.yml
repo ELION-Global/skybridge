@@ -53,3 +53,15 @@ jobs:
       - name: Export machine-readable results (published on the ELION website)
         working-directory: verification/sgp4
         run: python3 export_results.py results.json "GCC $(gcc -dumpfullversion) (Linux)"
+
+  # One name to require in branch protection, however many rungs there are.
+  ladder:
+    name: every rung holds
+    needs: conformance
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.conformance.result }}
