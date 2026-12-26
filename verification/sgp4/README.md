@@ -15,10 +15,12 @@ straightforward comparison go wrong. They are documented here, each is asserted 
 
 2. **The reference files were not all run in the same mode.** SGP4 has two operation modes,
    AFSPC and improved. The Fortran and MATLAB files follow AFSPC mode; the Java file follows
-   improved mode. Nothing in the files says so. Only satellite 23599 shows it: from t = 420
-   minutes, 16 rows differ by up to 0.960 km. In AFSPC mode its position jumps by about 0.9 km
-   near t = 419 minutes (the node angle is wrapped, as in the original AFSPC code); in improved
-   mode the track is smooth. *Compare each file with output produced in its own mode.*
+   improved mode. The `.out` files carry no label, but the publisher does say which: see
+   [where the modes are stated](#where-the-modes-are-stated). Only satellite 23599 shows it:
+   from t = 420 minutes, 16 rows differ by up to 0.960 km. In AFSPC mode its position jumps by
+   about 0.9 km at t = 419.5 minutes, where the node angle passes below zero and is wrapped to
+   360°; in improved mode the track is smooth. *Compare each file with output produced in its
+   own mode.*
 
 3. **The MATLAB file ends with one 2,568-character line** holding 24 more rows of satellite
    08195, which repeat rows already in the file. *Do not expect one row per line.*
@@ -43,9 +45,27 @@ it. The reverse is closer to the truth: the jump is in AFSPC mode, which our own
 Fortran and MATLAB files use, and the Java file is the smooth one. We found it when
 satellite.js, which runs in improved mode, matched the Java file exactly. We also counted the
 stale row of trap 4 as a real state (666 instead of 665), and said the 1 cm tolerance was the
-limit of the printed digits, which it is not. The comment `Lyddane bug at > 280.5 min for
-AcTan()` in the official file describes something we do not see at 280.5 minutes, and we do not
-know what it refers to.
+limit of the printed digits, which it is not.
+
+**A second correction, the same day.** We then wrote that nothing says which file is in which
+mode. That was wrong too: the publisher says so, in the places listed below. We had read the
+output files and not the paper's revisions or the Java source. We also wrote that we did not
+know what `Lyddane bug at > 280.5 min for AcTan()` in the official input file refers to. The
+paper discusses this satellite (page 7 and Figure 2): we read the comment as describing the
+original 1980 code's own `ACTAN` function, a related but different effect. We have not
+reproduced it.
+
+### Where the modes are stated
+
+- **C++.** AIAA 2006-6753 Appendix E, from Rev 1 on: the printed listing was "run using the 'a'
+  option to best emulate AFSPC operation", and satellite 23599 "had small changes as a result of
+  the consistency with AFSPC option". The original 2006 paper prints the other values.
+- **MATLAB.** `sgp4_CodeReadme.pdf` in the official ZIP says to enter "a", then compare with
+  `tmatverDec2015.out`.
+- **Java.** `SGP4verification.java`, inside `sgp4/java/JAVA SGP4 v2.allow` (a ZIP archive) in the
+  official ZIP, writes `java_sgp4_ver.out` with `OPSMODE_IMPROVED`.
+- **Fortran.** We have not found it stated for `tforverf.out` itself; it matches AFSPC mode in
+  every row.
 
 ## Results
 
