@@ -1,0 +1,23 @@
+{
+  "library": "sgp4 (Rust)",
+  "version": "2.4.0",
+  "modes": [
+    "afspc"
+  ],
+  "setup": [
+    "cargo",
+    "build",
+    "--release",
+    "--quiet"
+  ],
+  "run": [
+    "cargo",
+    "run",
+    "--release",
+    "--quiet",
+    "--",
+    "{tle}",
+    "{out}"
+  ],
+  "doesNotProve": "trial"
+}

@@ -1,0 +1,21 @@
+{
+  "library": "satellite.js",
+  "version": "7.2.0",
+  "modes": [
+    "improved"
+  ],
+  "setup": [
+    "npm",
+    "ci",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "run": [
+    "node",
+    "propagate.mjs",
+    "{tle}",
+    "{out}"
+  ],
+  "doesNotProve": "SGP4's accuracy. This is agreement with the official files to under 0.1 mm; a real TLE is about 1 km from the satellite at epoch. AFSPC mode, OMM input and the WebAssembly propagator are not exercised."
+}

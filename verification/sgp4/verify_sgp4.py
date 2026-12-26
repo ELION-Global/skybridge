@@ -1,82 +1,86 @@
-"""verify_sgp4.py - check our build of Vallado's SGP4 against the official reference output.
+"""verify_sgp4.py - check SGP4 output against the official AIAA 2006-6753 reference files.
 
-The AIAA-2006-6753 distribution ships verification output from the Fortran, MATLAB and Java
-versions published with the paper. We build the C++ version and compare against all three.
-These versions share an algorithm and a lineage, so agreement shows this build is numerically
-correct (build, compiler, maths-library and porting errors); it is not independent
-confirmation of the algorithm, and says nothing about SGP4's accuracy against real orbits.
+Used three ways: as a script it checks this repository's build of Vallado's C++ in both of
+SGP4's operation modes; check_output.py uses it to check any implementation; and
+export_results.py uses it to publish the numbers.
 
-Three properties of the official test set have to be handled explicitly, or they show up as
-phantom failures:
+Four properties of the official set have to be handled, or they show up as phantom failures.
+README.md gives the evidence for each:
 
-  1. Satellite 20413 appears TWICE with different element sets and time spans, so blocks are
-     compared in file order. Keying by satellite number silently merges them.
-  2. Satellite 23599 is in the set precisely to exhibit the Lyddane/AcTan quadrant bug beyond
-     t = 280.5 min (see the comment line above it in SGP4-VER.TLE). A reference that differs
-     there is displaying the bug the case was written to expose, so it is reported apart from
-     the pass/fail total.
-  3. The MATLAB reference file ends with one unbroken line holding a complete duplicate of
-     satellite 08195's ephemeris. It is parsed out and checked as a bonus, not merged.
+  1. Satellite 20413 is listed twice with the same elements and different time spans.
+     Blocks are compared in file order, never keyed by satellite number.
+  2. The reference files were not all run in the same operation mode. Fortran and MATLAB
+     follow AFSPC mode, Java follows improved mode. Only satellite 23599 shows it, by 0.96 km.
+     Each reference is compared with output produced in its own mode.
+  3. The MATLAB file ends with one line holding 24 more rows of satellite 08195.
+  4. Satellite 33334 fails at epoch, but all three files print a row for it: a copy of
+     satellite 33333's last row. That row is removed, and a correct implementation must
+     report no state for 33334.
 
-Several cases decay or go invalid on purpose (error codes 1, 4, 6). Stopping at the right
-place is part of being correct, so row counts are compared too.
+What a pass means: numerical agreement with these files. It says nothing about SGP4's
+accuracy against real orbits, which is of order one kilometre at epoch.
 
-    python verify_sgp4.py
+    python3 verify_sgp4.py
 """
+import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REFS = [("Fortran", "vendor/tforverf.out"),
-        ("MATLAB", "vendor/tmatverDec2015.out"),
-        ("Java", "vendor/java_sgp4_ver.out")]
-OURS = "out/tcppver.out"
-LYDDANE_SAT, LYDDANE_T = "23599", 280.5
-TOL_R, TOL_V = 1e-5, 1e-8              # 1 cm, 1e-3 cm/s - the limit of the printed digits
+REFS = [("Fortran", "vendor/tforverf.out", "afspc"),
+        ("MATLAB", "vendor/tmatverDec2015.out", "afspc"),
+        ("Java", "vendor/java_sgp4_ver.out", "improved")]
+OURS = {"afspc": "out/afspc.out", "improved": "out/improved.out"}
+MODES = ("afspc", "improved")
+
+# Why these numbers. Correct implementations in the same mode differ by up to 1.2e-7 km
+# (last-digit rounding and maths libraries). The subtlest real mistake we measured, the
+# superseded WGS-72 constants, moves the worst case by 1.9e-3 km. 1e-5 km (1 cm) sits
+# between the two: about 80 times above the noise and 190 times below that mistake.
+# Velocities agree to every printed digit, so 1e-8 km/s is ten units of the last digit.
+TOL_R, TOL_V = 1e-5, 1e-8
+CASES, STATES = 33, 665
 TRAILING = "(trailing duplicate)"
 
 
-def _isnum(t):
+def _isnum(token):
     try:
-        float(t)
+        float(token)
         return True
     except ValueError:
         return False
 
 
 def parse(path):
-    """-> [(satnum, {tsince: state6}, [error tsince]), ...] in file order."""
+    """-> [(satnum, {minutes: state6}, [error minutes]), ...] in file order."""
     blocks, cur = [], None
-    with open(os.path.join(HERE, path), encoding="utf-8", errors="replace") as f:
-        for line in f:
+    with open(os.path.join(HERE, path), encoding="utf-8", errors="replace") as handle:
+        for line in handle:
             s = line.strip()
             if not s:
                 continue
             if "error" in s.lower():
                 if cur is not None:
-                    tok = [t for t in s.replace("*", " ").split() if _isnum(t)]
-                    cur[2].append(float(tok[0]) if tok else None)
+                    tokens = [t for t in s.replace("*", " ").split() if _isnum(t)]
+                    cur[2].append(float(tokens[0]) if tokens else None)
                 continue
             if s.startswith("#"):
                 continue
             if s.lower().endswith("xx"):
                 key = s[:-2].strip()
-                try:
-                    key = str(int(key))
-                except ValueError:
-                    pass
+                key = str(int(key)) if key.isdigit() else key
                 cur = (key, {}, [])
                 blocks.append(cur)
                 continue
             if cur is None:
                 continue
             nums = []
-            for tok in s.split():
-                if not _isnum(tok):
+            for token in s.split():
+                if not _isnum(token):
                     break                      # date/time fields end the numeric part
-                nums.append(float(tok))
+                nums.append(float(token))
             if len(nums) > 21 and len(nums) % 7 == 0:
-                cur = (TRAILING, {}, [])       # note 3: a whole ephemeris on one line
+                cur = (TRAILING, {}, [])       # trap 3: a whole ephemeris on one line
                 blocks.append(cur)
                 for j in range(0, len(nums), 7):
                     cur[1][round(nums[j], 8)] = tuple(nums[j + 1:j + 7])
@@ -86,117 +90,122 @@ def parse(path):
     return blocks
 
 
+def reference(path):
+    """An official file, ready to compare: -> (blocks, trailing blocks, stale satellites)."""
+    parsed = parse(path)
+    blocks = [b for b in parsed if b[0] != TRAILING]
+    trailing = [b for b in parsed if b[0] == TRAILING]
+    stale = []
+    for index in range(1, len(blocks)):
+        sat, states, _ = blocks[index]
+        before = blocks[index - 1][1]
+        # Trap 4: a lone epoch row that is the previous satellite's last row, digit for digit.
+        if list(states) == [0.0] and before and states[0.0] == list(before.values())[-1]:
+            blocks[index] = (sat, {}, [0.0])
+            stale.append(sat)
+    return blocks, trailing, stale
+
+
 def diff(a, b):
-    """max |position| and |velocity| difference between two state dicts, over common times."""
-    ts = sorted(set(a) & set(b))
+    """Largest position and velocity component differences over the times both have."""
+    common = sorted(set(a) & set(b))
     dr = dv = 0.0
-    worst_t = None
-    for t in ts:
+    worst = None
+    for t in common:
+        if not all(math.isfinite(x) for x in a[t] + b[t]):
+            return math.inf, math.inf, len(common), t   # NaN never compares as a pass
         r = max(abs(a[t][j] - b[t][j]) for j in range(3))
         v = max(abs(a[t][3 + j] - b[t][3 + j]) for j in range(3))
         if r > dr:
-            dr, worst_t = r, t
+            dr, worst = r, t
         dv = max(dv, v)
-    return dr, dv, len(ts), worst_t
+    return dr, dv, len(common), worst
 
 
-def compare(ours, refall, name):
-    ref = [b for b in refall if b[0] != TRAILING]
-    trailing = [b for b in refall if b[0] == TRAILING]
-    print("\n=== ours vs {} ===".format(name))
-    if len(ours) != len(ref):
-        print("  !! block count differs: ours {}, {} {}".format(len(ours), name, len(ref)))
+def labels(blocks):
+    """Case names that stay unique: the second listing of 20413 is "20413#2"."""
+    seen, names = {}, []
+    for sat, _, _ in blocks:
+        seen[sat] = seen.get(sat, 0) + 1
+        names.append(sat if seen[sat] == 1 else "{}#{}".format(sat, seen[sat]))
+    return names
 
-    worst_r = worst_v = 0.0
-    worst_where = None
-    n = 0
-    flagged, rowdiff, lyddane = [], [], []
 
-    for a, b in zip(ours, ref):
-        if a[0] != b[0]:
-            print("  !! order differs: ours {}, {} {}".format(a[0], name, b[0]))
+def compare(ours, ref):
+    """Compare block by block. Every problem is listed; no problems means a pass."""
+    problems, rows, differing = [], [], []
+    if [b[0] for b in ours] != [b[0] for b in ref]:
+        problems.append("cases differ: expected {} in file order, got {}".format(
+            len(ref), len(ours)))
+    for (sat, a, _), (ref_sat, b, _), label in zip(ours, ref, labels(ref)):
+        before = len(problems)
+        if sat != ref_sat:
+            problems.append("expected satellite {}, got {}".format(ref_sat, sat))
+            differing.append(label)
             continue
-        if a[0] == LYDDANE_SAT:
-            for t in sorted(set(a[1]) & set(b[1])):
-                d = max(abs(a[1][t][j] - b[1][t][j]) for j in range(3))
-                if d > TOL_R:
-                    lyddane.append((t, d))
-                else:
-                    n += 1
-            if len(a[1]) != len(b[1]):
-                rowdiff.append((a[0], len(a[1]), len(b[1])))
-            continue
-        dr, dv, cnt, wt = diff(a[1], b[1])
-        n += cnt
-        if dr > worst_r:
-            worst_r, worst_where = dr, (a[0], wt)
-        worst_v = max(worst_v, dv)
-        if dr > TOL_R or dv > TOL_V:
-            flagged.append((a[0], cnt, dr, dv))
-        if len(a[1]) != len(b[1]):
-            rowdiff.append((a[0], len(a[1]), len(b[1])))
+        dr, dv, count, worst = diff(a, b)
+        rows.append({"satellite": sat, "maxPositionKm": dr, "maxVelocityKmS": dv, "states": count})
+        if set(a) != set(b):
+            extra, missing = sorted(set(a) - set(b)), sorted(set(b) - set(a))
+            problems.append("satellite {}: {} missing and {} unexpected rows{}".format(
+                sat, len(missing), len(extra),
+                " (this case fails at epoch: report no state)" if not b else
+                ", first at t = {} min".format((missing + extra)[0])))
+        if not (dr < TOL_R and dv < TOL_V):
+            problems.append("satellite {}: differs by {:.3e} km and {:.3e} km/s, worst at t = {} min".format(
+                sat, dr, dv, worst))
+        if len(problems) > before:
+            differing.append(label)
+    return {
+        "ok": not problems,
+        "problems": problems,
+        "differing": differing,
+        "complete": [b[0] for b in ours] == [b[0] for b in ref],
+        "rows": rows,
+        "states": sum(r["states"] for r in rows),
+        "maxPositionKm": max((r["maxPositionKm"] for r in rows), default=0.0),
+        "maxVelocityKmS": max((r["maxVelocityKmS"] for r in rows), default=0.0),
+    }
 
-    print("  {} blocks, {} state vectors compared".format(len(ref), n))
-    print("  max position error {:.3e} km ({:.4f} cm)".format(worst_r, worst_r * 1e5))
-    print("  max velocity error {:.3e} km/s".format(worst_v))
-    if worst_where:
-        print("  worst: satellite {} at t = {:.1f} min".format(worst_where[0], worst_where[1]))
-    print("  stopping points: {}".format("all identical" if not rowdiff else "DIFFER"))
-    for sat, na, nb in rowdiff:
-        print("    satellite {}: ours {} rows, {} {} rows".format(sat, na, name, nb))
-    if flagged:
-        print("  ** exceeding tolerance:")
-        for sat, cnt, dr, dv in sorted(flagged, key=lambda p: -p[2]):
-            print("    {:>6}  {:>4} pts  dr {:.3e} km  dv {:.3e} km/s".format(sat, cnt, dr, dv))
-    if lyddane:
-        tmin = min(t for t, _ in lyddane)
-        after = all(t > LYDDANE_T for t, _ in lyddane)
-        print("  satellite {}, the Lyddane/AcTan case: {} points differ, earliest t = {:.1f} min, "
-              "max dr {:.3f} km".format(LYDDANE_SAT, len(lyddane), tmin,
-                                        max(d for _, d in lyddane)))
-        print("    confined to t > {} min as documented: {}".format(
-            LYDDANE_T, "YES" if after else "NO - UNEXPLAINED"))
-    for tb in trailing:
-        best = None
-        for a in ours:
-            dr, dv, cnt, _ = diff(a[1], tb[1])
-            if cnt == len(tb[1]) and (best is None or dr < best[1]):
-                best = (a[0], dr, cnt)
-        if best:
-            print("  trailing duplicate block: matches our satellite {} over {} points, "
-                  "max dr {:.3e} km".format(best[0], best[2], best[1]))
-    ok = (worst_r < TOL_R and worst_v < TOL_V and not flagged and not rowdiff
-          and (not lyddane or all(t > LYDDANE_T for t, _ in lyddane)))
-    return ok, worst_r, worst_v, n
+
+def check(ours, mode):
+    """Compare output with every official file run in this mode. -> {reference name: result}"""
+    results = {}
+    for name, path, ref_mode in REFS:
+        if ref_mode != mode:
+            continue
+        blocks, trailing, stale = reference(path)
+        result = compare(ours, blocks)
+        # The reference side must itself be what we documented, or the comparison means nothing.
+        if len(blocks) != CASES or sum(len(b[1]) for b in blocks) != STATES or stale != ["33334"]:
+            result["ok"] = result["complete"] = False
+            result["problems"].append("the {} reference file is not as documented".format(name))
+        for block in trailing:
+            twin = next(b for b in blocks if b[0] == "8195")
+            if any(twin[1].get(t) != state for t, state in block[1].items()):
+                result["ok"] = result["complete"] = False
+                result["problems"].append("the {} trailing line no longer matches 08195".format(name))
+        results[name] = result
+    return results
+
+
+def show(name, result):
+    print("  {:>8}: {:>4} states  dr_max {:.2e} km  dv_max {:.2e} km/s  {}".format(
+        name, result["states"], result["maxPositionKm"], result["maxVelocityKmS"],
+        "PASS" if result["ok"] else "FAIL"))
+    for problem in result["problems"]:
+        print("            - " + problem)
 
 
 def main():
-    ours = parse(OURS)
-    print("our build: {} blocks ({} distinct satellites), {} state vectors".format(
-        len(ours), len(set(b[0] for b in ours)), sum(len(b[1]) for b in ours)))
-    errs = [(b[0], b[2]) for b in ours if b[2]]
-    print("  propagation stopped early (expected - the set includes decayed/invalid cases):")
-    for sat, e in errs:
-        print("    satellite {}: t = {} min".format(
-            sat, ", ".join("{:.1f}".format(x) for x in e if x is not None)))
-
-    results = []
-    for name, path in REFS:
-        if not os.path.exists(os.path.join(HERE, path)):
-            print("  (reference {} not present, skipped)".format(name))
-            continue
-        results.append((name,) + compare(ours, parse(path), name))
-
-    print("\n" + "=" * 74)
-    for name, ok, wr, wv, n in results:
-        print("{:>8}: {:>5} states  dr_max {:.2e} km  dv_max {:.2e} km/s  {}".format(
-            name, n, wr, wv, "PASS" if ok else "FAIL"))
-    ok = bool(results) and all(r[1] for r in results) and all(r[4] > 600 for r in results)
-    print("\nSGP4 build check vs the AIAA 2006-6753 Fortran, MATLAB and Java outputs: {}".format(
-        "PASS" if ok else "FAIL"))
-    print("Tolerance {:.0e} km position, {:.0e} km/s velocity - the limit of the".format(
-        TOL_R, TOL_V))
-    print("8- and 9-decimal digits the reference files publish.")
+    ok = True
+    for mode in MODES:
+        print("{} mode".format(mode))
+        for name, result in check(parse(OURS[mode]), mode).items():
+            show(name, result)
+            ok = ok and result["ok"]
+    print("SGP4 build check against the AIAA 2006-6753 reference files: {}".format("PASS" if ok else "FAIL"))
+    print("This is agreement between implementations. It is not a measure of SGP4's accuracy.")
     return 0 if ok else 1
 
 
