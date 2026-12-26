@@ -1,6 +1,6 @@
 {
   "title": "SGP4 verification harness for the AIAA 2006-6753 test set",
-  "description": "A harness that checks SGP4 builds and ports, state vector by state vector, against the official Fortran, MATLAB and Java outputs published with AIAA 2006-6753, and handles three traps in that test set (satellite 20413 listed twice; satellite 23599, the Lyddane/AcTan case; a duplicate ephemeris hidden in one line of the MATLAB file). It measures agreement between implementations, not SGP4's accuracy. Part of ELION (https://elion-global.github.io/elion-web/verification).",
+  "description": "A harness that checks SGP4 builds and ports, state vector by state vector, against the official Fortran, MATLAB and Java outputs published with AIAA 2006-6753, and handles five traps in that test set (satellite 20413 listed twice; reference files run in two operation modes, visible only at satellite 23599; 24 repeated rows in one line of the MATLAB file; a stale row printed for satellite 33334; four malformed element sets). It measures agreement between implementations, not SGP4's accuracy. Part of ELION (https://elion-global.github.io/elion-web/verification).",
   "upload_type": "software",
   "creators": [
     {

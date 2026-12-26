@@ -5,3 +5,6 @@ verification/sgp4/sgp4ver.exe
 verification/sgp4/results.json
 __pycache__/
 node_modules/
+verification/sgp4/sums.txt
+verification/sgp4/conformance/*/lib/
+verification/sgp4/conformance/*/target/

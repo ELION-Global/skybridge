@@ -4,11 +4,11 @@ title: "SGP4 verification harness for the AIAA 2006-6753 test set"
 abstract: >-
   A harness that checks SGP4 satellite-propagation builds and ports, state vector by
   state vector, against the official Fortran, MATLAB and Java outputs published with
-  AIAA 2006-6753. It documents and handles three traps in that test set: satellite
-  20413 listed twice with different time spans, satellite 23599 built to expose the
-  Lyddane/AcTan quadrant bug after 280.5 minutes, and a duplicate ephemeris of
-  satellite 08195 hidden in one 2,568-character line of the MATLAB reference file.
-  It measures agreement between implementations, not SGP4's accuracy.
+  AIAA 2006-6753. It documents and handles five traps in that test set: satellite 20413
+  listed twice with different time spans; reference files run in two different operation
+  modes, visible only at satellite 23599; 24 repeated rows in one line of the MATLAB file;
+  a stale row printed for satellite 33334; and four malformed element sets. It measures
+  agreement between implementations, not SGP4's accuracy.
 type: software
 authors:
   - given-names: Jissal
