@@ -5,7 +5,8 @@
 
 A rung is a folder with a rung.json and a small adapter that calls the library. This script:
 
-  1. installs the pinned library and runs the adapter on the official element sets;
+  1. installs the pinned library and runs the adapter on the official element sets, with
+     their broken checksums repaired so that strict parsers accept them;
   2. compares the result with every official file run in the same mode. The cases that differ
      must be exactly the ones rung.json lists under "differs": normally none;
   3. damages that result on purpose and requires every damaged copy to be noticed;
@@ -29,7 +30,6 @@ sys.path.insert(0, HARNESS)
 import make_heldout                                      # noqa: E402
 import verify_sgp4 as v                                  # noqa: E402
 
-OFFICIAL = os.path.join(HARNESS, "vendor", "SGP4-VER.TLE")
 OTHER = {"afspc": "improved", "improved": "afspc"}
 
 
@@ -102,6 +102,9 @@ def main(argv=None):
     differs = rung.get("differs", {})
     out_dir = os.path.join(HARNESS, "out")
     os.makedirs(out_dir, exist_ok=True)
+    official = os.path.join(out_dir, "official.tle")
+    with open(official, "w", encoding="ascii", newline="\n") as handle:
+        handle.writelines(line + "\n" for pair in make_heldout.strict_pairs() for line in pair)
     if rung.get("setup"):
         call(rung["setup"], folder)
 
@@ -110,7 +113,7 @@ def main(argv=None):
     for mode in rung["modes"]:
         print("\n{} {}, {} mode, official cases".format(rung["library"], rung["version"], mode), flush=True)
         out = os.path.join(out_dir, "{}-{}.out".format(args.rung, mode))
-        propagate(rung, folder, OFFICIAL, out, mode)
+        propagate(rung, folder, official, out, mode)
         blocks = v.parse(out)
         results = v.check(blocks, mode)
         report(results, differs)

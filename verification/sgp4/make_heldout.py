@@ -29,10 +29,21 @@ def official_pairs():
     return list(zip(lines[::2], lines[1::2]))
 
 
+def strict_pairs():
+    """The official element sets, repaired so that a strict parser accepts them.
+
+    Three cases carry wrong checksums and one has a blank ephemeris type (trap 5). Neither
+    field enters the computation, so nothing about the expected answers changes.
+    """
+    for one, two in official_pairs():
+        one = one[:62] + (one[62] if one[62].isdigit() else "0") + one[63:68]
+        yield one + checksum(one), two[:68] + checksum(two) + two[69:]
+
+
 def heldout(seed):
     rng = random.Random(str(seed))
     lines = []
-    for one, two in official_pairs():
+    for one, two in strict_pairs():
         start, stop, step = (float(x) for x in two[69:].split())
         if stop > LONGEST:
             start, stop, step = 0.0, LONGEST, 120.0
@@ -42,8 +53,7 @@ def heldout(seed):
         # Columns 18-25, 35-42 and 44-51 of line 2: node, argument of perigee, mean anomaly.
         body = "{}{:8.4f}{}{:8.4f}{}{:8.4f}{}".format(
             two[:17], node, two[25:34], perigee, two[42:43], anomaly, two[51:68])
-        first = one[:68].ljust(68)
-        lines.append(first + checksum(first))
+        lines.append(one)
         lines.append("{}{} {:.1f} {:.1f} {:.2f}".format(body, checksum(body), start, stop, step))
     return "\n".join(lines) + "\n"
 

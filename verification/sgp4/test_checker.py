@@ -16,7 +16,7 @@ def official(name):
 
 
 class TheOfficialFiles(unittest.TestCase):
-    """The four traps, asserted against the vendored files so the README cannot drift."""
+    """The five traps, asserted against the vendored files so the README cannot drift."""
 
     def test_20413_is_listed_twice_with_the_same_elements(self):
         pairs = [(a, b) for a, b in make_heldout.official_pairs() if a[2:7] == "20413"]
@@ -47,6 +47,22 @@ class TheOfficialFiles(unittest.TestCase):
             raw = dict((s, r) for s, r, _ in v.parse(path))
             self.assertEqual(raw["33334"][0.0], list(raw["33333"].values())[-1], name)
             self.assertEqual(official(name)[2], ["33334"], name)
+
+
+    def test_four_official_element_sets_are_malformed(self):
+        wrong, blank = [], []
+        for one, two in make_heldout.official_pairs():
+            wrong += [line[2:7] for line in (one, two) if line[68:69] != make_heldout.checksum(line)
+                      and one[62].isdigit()]
+            if not one[62].isdigit():
+                blank.append(one[2:7])
+        self.assertEqual(wrong, ["33333", "33333", "33334", "33335", "33335"])
+        self.assertEqual(blank, ["11801"])
+
+    def test_the_repair_touches_nothing_that_is_computed_with(self):
+        for (a, b), (one, two) in zip(make_heldout.official_pairs(), make_heldout.strict_pairs()):
+            self.assertEqual((a[:62], a[63:68], b[:68], b[69:]), (one[:62], one[63:68], two[:68], two[69:]))
+            self.assertEqual((one[68], two[68]), (make_heldout.checksum(one), make_heldout.checksum(two)))
 
 
 class TheCheckerFails(unittest.TestCase):
