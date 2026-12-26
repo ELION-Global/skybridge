@@ -28,13 +28,18 @@ jobs:
         run: npm test
 
   sgp4:
-    name: SGP4 vs Fortran, MATLAB and Java (${{ matrix.os }})
+    # Branch protection requires the Linux name exactly as written here.
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            name: SGP4 vs Fortran, MATLAB and Java
+          - os: windows-latest
+            name: SGP4 vs Fortran, MATLAB and Java, on Windows
     defaults:
       run:
         shell: bash
@@ -112,3 +117,15 @@ jobs:
         env:
           RUNG: ${{ matrix.rung }}
         run: python conformance/run_rung.py "$RUNG" --heldout "$GITHUB_SHA"
+
+  # One name to require in branch protection, however many rungs there are.
+  ladder:
+    name: every rung holds
+    needs: conformance
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.conformance.result }}
