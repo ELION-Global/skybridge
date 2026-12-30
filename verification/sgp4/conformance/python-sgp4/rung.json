@@ -1,0 +1,12 @@
+{
+  "library": "python-sgp4",
+  "version": "2.27",
+  "modes": ["afspc", "improved"],
+  "setup": [
+    "python3", "-m", "pip", "install", "--target", "lib", "--upgrade",
+    "--no-deps", "--no-binary", "sgp4", "--require-hashes", "-r", "requirements.txt"
+  ],
+  "run": ["python3", "propagate.py", "{tle}", "{out}", "{mode}"],
+  "differs": {},
+  "doesNotProve": "Real-orbit accuracy or independent confirmation. The pure Python implementation shares Vallado's code lineage with the references. A real TLE can be about 1 km off at epoch. The compiled extension is untested."
+}

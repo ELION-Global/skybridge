@@ -6,7 +6,7 @@ and CI decides whether it holds. Nobody has to read numbers to know if a rung is
 | Library | Mode | Agrees | Differs | Rung |
 |---|---|---|---|---|
 | satellite.js 7.2.0 | improved | all 33 cases, 665 states, within 0.01 mm | none | [`satellite-js`](satellite-js/) |
-| python-sgp4 2.27 | both | | | [open task](https://github.com/ELION-Global/skybridge/issues?q=is%3Aissue+label%3A%22conformance+rung%22) |
+| python-sgp4 2.27 (pure Python) | AFSPC and improved | all 33 cases, 665 states per mode, within 0.07 mm | none | [`python-sgp4`](python-sgp4/) |
 | `sgp4` (Rust) 2.4.0 | AFSPC | | | [open task](https://github.com/ELION-Global/skybridge/issues?q=is%3Aissue+label%3A%22conformance+rung%22) |
 | Orekit 14.0 | improved | | | [open task](https://github.com/ELION-Global/skybridge/issues?q=is%3Aissue+label%3A%22conformance+rung%22) |
 
